@@ -16853,7 +16853,7 @@ body.gp-web #premiumScreen .pass-badge{display:none !important;}
       story: d.story||0, book: d.book||0, flow: d.flow||0, course: d.course||0,
       pq: d.pq||0, pw: d.pw||0, share: d.share||0, wa: d.wa||0,
       prs: d.prs||0, pdl: d.pdl||0, pso: d.pso||0, bt: d.bt||0, bok: d.bok||0, bpt: d.bpt||0, wib: d.wib||0,
-      pd1: d.pd1||0, gft: d.gft||0, gfc: d.gfc||0, rto: d.rto||0, rts: d.rts||0, rte: d.rte||0,
+      pd1: d.pd1||0, gft: d.gft||0, gfc: d.gfc||0, rto: d.rto||0, rts: d.rts||0, rte: d.rte||0, rtl: d.rtl||0, rtb: d.rtb||0,
       fs: d.fs||0, fd: d.fd||0, fo: d.fo||0,
       pu: pushState(), lv: parseInt(g('gp_rate_lv')||'0',10) || 0,
       t: Date.now()
@@ -18213,7 +18213,8 @@ function gpHomeQuiz(){try{openDailyQuiz();}catch(e){}
 /* 3-day free Premium (reverse trial): the first time a Class 5-10 child hits a
    Premium lock, offer 3 days of full Premium with no payment. Once per device.
    When it ends, show one card that sends the parent the Premium link.
-   gp_rtrial = start time (ms). Stats: rto = offered, rts = started, rte = end card shown. */
+   gp_rtrial = start time (ms). Stats: rto = offered, rts = started, rte = end card shown,
+   rtl = last-day card shown, rtb = buy tapped on the last-day/end card. */
 (function(){
   var DUR = 3*86400000;
   function g(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
@@ -18230,7 +18231,7 @@ function gpHomeQuiz(){try{openDailyQuiz();}catch(e){}
   function paid(){ try{ var t = g('gp_rtrial'); localStorage.removeItem('gp_rtrial'); var r = (typeof isPremium==='function') && isPremium(); if(t) s('gp_rtrial', t); return r; }catch(e){ return false; } }
   function eligible(){ return !used() && bigClass() && !paid(); }
   function close(){ var o = document.getElementById('gpTrialCard'); if(o) o.remove(); }
-  function card(emoji, title, text, yes, no){
+  function card(emoji, title, text, yes, no, mid){
     close();
     var o = document.createElement('div');
     o.id = 'gpTrialCard';
@@ -18240,10 +18241,17 @@ function gpHomeQuiz(){try{openDailyQuiz();}catch(e){}
       + '<h3 style="margin:10px 0 6px;color:#1A237E;font-size:20px;">' + title + '</h3>'
       + '<p style="margin:0 0 16px;color:#555;font-size:14px;line-height:1.55;">' + text + '</p>'
       + '<button id="gpTrialYes" style="width:100%;border:0;border-radius:14px;padding:13px;background:linear-gradient(135deg,#FF6F00,#FFA000);color:#fff;font-weight:800;font-size:16px;cursor:pointer;">' + yes + '</button>'
+      + (mid ? '<button id="gpTrialMid" style="width:100%;border:0;border-radius:14px;padding:12px;margin-top:10px;background:#25D366;color:#fff;font-weight:800;font-size:15px;cursor:pointer;">' + mid + '</button>' : '')
       + (no ? '<button id="gpTrialNo" style="width:100%;border:0;background:none;color:#888;font-weight:700;font-size:14px;padding:12px 0 2px;cursor:pointer;">' + no + '</button>' : '')
       + '</div>';
     document.body.appendChild(o);
   }
+
+  /* What to sell when the trial is ending/ended: Class 10 -> Board Pass, others -> plans (7 din free, phir ₹49) */
+  function bpOn(){ try{ return cls() === 'c10' && window.gpBoardPass && Date.now() < gpBoardPass.until; }catch(e){ return false; } }
+  function sellLabel(){ return bpOn() ? '🎯 Board Pass ₹299 · 31 March tak' : '⭐ Premium: 7 din FREE, phir ₹49'; }
+  function sell(){ close(); try{ if(bpOn()) gpBoardPass.buy(); else gpOpenPremium(); }catch(e){} }
+  function parent(){ close(); try{ if(typeof gpParentAsk==='function') gpParentAsk(); }catch(e){} }
 
   /* Offer at the first Premium lock */
   var orig = window.gpUpgradePopup;
@@ -18267,6 +18275,19 @@ function gpHomeQuiz(){try{openDailyQuiz();}catch(e){}
     try{
       if(ok()){
         var d = new Date().toDateString();
+        /* Last day: one card with the buy option, before the trial runs out */
+        if(left() <= 1 && g('gp_rtrial_last') !== '1'){
+          s('gp_rtrial_last','1'); s('gp_rtrial_tday', d);
+          setTimeout(function(){
+            if(document.getElementById('gpTrialCard')) return;
+            bump('rtl');
+            card('⏳', 'Free Premium kal khatam', 'Ye 3 din kaise lage? 😊 Saare chapter aage bhi khule rakhne ke liye abhi le lo, ya <b>Mummy-Papa ko bhejo</b>.', sellLabel(), 'Baad me', '💬 Mummy-Papa ko bhejo');
+            document.getElementById('gpTrialYes').onclick = function(){ bump('rtb'); sell(); };
+            document.getElementById('gpTrialMid').onclick = parent;
+            document.getElementById('gpTrialNo').onclick = close;
+          }, 2500);
+          return;
+        }
         if(g('gp_rtrial_tday') !== d){ s('gp_rtrial_tday', d); setTimeout(function(){ toast('🎁 Free Premium: ' + left() + ' din baaki. Jitna chaho padho!'); }, 2500); }
         return;
       }
@@ -18274,8 +18295,9 @@ function gpHomeQuiz(){try{openDailyQuiz();}catch(e){}
         setTimeout(function(){
           if(document.getElementById('gpTrialCard')) return;
           s('gp_rtrial_end','1'); bump('rte');
-          card('⏰', 'Free Premium khatam ho gaya', 'Ye 3 din kaise lage? 😊 Aage bhi saare chapter padhne ke liye <b>Mummy-Papa ko bhejo</b>. Unhe Premium ka link WhatsApp pe chala jayega.', '💬 Mummy-Papa ko bhejo', 'Baad me');
-          document.getElementById('gpTrialYes').onclick = function(){ close(); try{ if(typeof gpParentAsk==='function') gpParentAsk(); }catch(e){} };
+          card('⏰', 'Free Premium khatam ho gaya', 'Ye 3 din kaise lage? 😊 Aage bhi saare chapter padhne ke liye Premium lo, ya <b>Mummy-Papa ko bhejo</b>. Unhe link WhatsApp pe chala jayega.', sellLabel(), 'Baad me', '💬 Mummy-Papa ko bhejo');
+          document.getElementById('gpTrialYes').onclick = function(){ bump('rtb'); sell(); };
+          document.getElementById('gpTrialMid').onclick = parent;
           document.getElementById('gpTrialNo').onclick = close;
         }, 3000);
       }

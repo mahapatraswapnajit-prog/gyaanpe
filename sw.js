@@ -1,4 +1,4 @@
-const CACHE = 'gyaanpe-v99';
+const CACHE = 'gyaanpe-v100';
 
 /* Works on both https://mahapatraswapnajit-prog.github.io/gyaanpe/ and https://gyaanpe.com/ :
    every path is resolved against the folder this sw.js lives in. */

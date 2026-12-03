@@ -1716,19 +1716,41 @@ function gpToast(msg){
 <script>
 /* Class tap on the first screen. The setup code and the mission card (which opens the class
    and offers the first lesson) are defined further down this large file, so wait for them. */
+/* On a slow connection the rest of the app (about 1.5 MB) can take 10+ seconds to arrive
+   after the class buttons are already visible. Show a loading card at once so the tap is
+   never silent, and keep waiting (up to 90 s) instead of giving up after 15 s. */
 function gpFteClass(k){
   try{ gpStatBump('fs'); }catch(e){}
+  if(window._gpFteBusy) return; window._gpFteBusy=true;
   var box=document.getElementById('gpFteCls'); if(box) box.style.opacity='.5';
+  var lbl=({nursery:'Nursery',lkg:'LKG',ukg:'UKG',c10:'Class 10'})[k] || ('Class '+String(k).replace('c',''));
+  var ov=null, msg=null, t0=Date.now();
+  function showLoader(){
+    if(ov) return;
+    ov=document.createElement('div'); ov.id='gpFteLoad';
+    ov.style.cssText='position:fixed;inset:0;z-index:100001;background:rgba(255,248,236,.96);display:flex;align-items:center;justify-content:center;padding:20px;font-family:Nunito,sans-serif;text-align:center;';
+    ov.innerHTML='<div><div style="font-size:52px;line-height:1;animation:gpFtePulse 1s ease-in-out infinite alternate;">📚</div>'
+      +'<div style="margin-top:14px;font-size:20px;font-weight:800;color:#1A237E;">'+lbl+' taiyaar ho rahi hai…</div>'
+      +'<div id="gpFteLoadMsg" style="margin-top:8px;font-size:14px;color:#666;">Bas kuch second</div>'
+      +'<style>@keyframes gpFtePulse{from{transform:scale(.9)}to{transform:scale(1.1)}}</style></div>';
+    document.body.appendChild(ov); msg=document.getElementById('gpFteLoadMsg');
+  }
+  function done(){ window._gpFteBusy=false; if(box) box.style.opacity=''; if(ov&&ov.parentNode) ov.parentNode.removeChild(ov); }
   var tries=0;
   (function go(){
     var f=window.gpstFinish;
-    if(typeof f==='function' && (f._gpMission || tries>80) && document.getElementById('gpstName')){
-      try{ gpstCls=k; f(); }catch(e){}
-      try{ if(!f._gpMission && typeof gpstOpenMyClass==='function') gpstOpenMyClass(); }catch(e){}
-      if(box) box.style.opacity='';
+    /* Wait for the whole page: start-up code that runs on load re-opens Home and would hide the class and the mission card */
+    if(typeof f==='function' && f._gpMission && document.getElementById('gpstName') && document.readyState==='complete'){
+      setTimeout(function(){ try{ gpstCls=k; window.gpstFinish(); }catch(e){} done(); }, 300);
       return;
     }
-    if(++tries>150){ if(box) box.style.opacity=''; return; }
+    if(tries===3) showLoader();
+    if(msg){ var sec=(Date.now()-t0)/1000; if(sec>25) msg.textContent='Internet thoda slow hai, ruko… ek baar hi lagta hai'; else if(sec>8) msg.textContent='Saare chapter aur sawaal aa rahe hain…'; }
+    if(++tries>900 || Date.now()-t0>90000){
+      /* Very slow: fall back to the plain setup (no mission card) if it exists by now */
+      try{ if(typeof window.gpstFinish==='function'){ gpstCls=k; window.gpstFinish(); if(typeof gpstOpenMyClass==='function') gpstOpenMyClass(); } }catch(e){}
+      done(); return;
+    }
     setTimeout(go,100);
   })();
 }
@@ -13223,9 +13245,12 @@ if ('serviceWorker' in navigator) {
     })
     .catch(function(e){ try{ console.log('SW register failed', e); }catch(_){} });
 
-  /* When the new worker takes control, reload once so the fresh HTML runs. */
-  var gpSwReloaded = false;
+  /* When a NEW worker replaces an old one, reload once so the fresh HTML runs.
+     On the very first visit there is no old worker: the page is already fresh, and a reload
+     there threw new users back to the first screen in the middle of setup or the first mission. */
+  var gpSwReloaded = false, gpSwHadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', function(){
+    if (!gpSwHadController) { gpSwHadController = true; return; }
     if (gpSwReloaded) return;
     gpSwReloaded = true;
     location.reload();

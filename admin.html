@@ -290,13 +290,14 @@ var CONFIG = {
   var COURSES = [['maths30','Maths'],['english30','English'],['hindi30','Hindi'],['science30','Science'],['gk30','General Knowledge'],['vedic30','Vedic Maths'],['logic30','Logic'],['coding30','Coding'],['computer30','Computer'],['ailab30','AI Lab'],['speaking30','Speaking'],['money30','Money'],['space30','Space'],['body30','Human Body'],['dino30','Dinosaurs'],['ocean30','Ocean'],['nature30','Nature'],['env30','Environment'],['geo30','Geography'],['ancient30','Ancient History'],['freedom30','Freedom Struggle'],['chess30','Chess'],['art30','Art'],['creative30','Creative Writing'],['music30','Music'],['health30','Health'],['manners30','Manners'],['study30','Study Skills']];
   function planName(p){
     if (p === 'board_pass_2027') return 'Class 10 Board Pass';
+    if (p === 'tuition_pass_2027') return 'Tuition Pass (31 Mar 2027)';
     if (p === 'premium_365') return 'Premium, 1 saal';
     if (p === 'premium_30') return 'Premium, 30 din';
     if (p && p.indexOf('course_') === 0){ var id=p.slice(7); for (var i=0;i<COURSES.length;i++) if (COURSES[i][0]===id) return 'Course: '+COURSES[i][1]; return 'Course: '+id; }
     return p;
   }
   (function(){
-    var sel = $('cPlan'), h = '<option value="premium_365">Premium, 1 saal</option><option value="premium_30">Premium, 30 din</option><optgroup label="30-din courses">';
+    var sel = $('cPlan'), h = '<option value="premium_365">Premium, 1 saal</option><option value="premium_30">Premium, 30 din</option><option value="tuition_pass_2027">Tuition Pass (31 Mar 2027)</option><option value="board_pass_2027">Class 10 Board Pass</option><optgroup label="30-din courses">';
     COURSES.forEach(function(c){ h += '<option value="course_'+c[0]+'">Course: '+c[1]+'</option>'; });
     sel.innerHTML = h + '</optgroup>';
     try { var k = localStorage.getItem('gp_admin_key'); if (k) $('aKey').value = k; } catch(e){}

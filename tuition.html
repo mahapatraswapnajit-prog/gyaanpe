@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GyaanPe Tuition Pass — har bachcha ₹99</title>
+<meta name="description" content="Tuition aur coaching centres ke liye GyaanPe Tuition Pass: CBSE Class 1-10, har bachche ko 31 March 2027 tak Premium sirf ₹99 mein (kam se kam 10 bachche).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
+<style>
+  :root{
+    --navy:#1A237E; --orange:#FF6F00; --cream:#FFF9F0; --paper:#FFFFFF;
+    --ink:#23233A; --muted:#6B6A7B; --line:#EADFCF; --green:#1E8E5A; --red:#C62828;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:var(--cream); color:var(--ink);
+    font-family:'Nunito',system-ui,-apple-system,'Segoe UI',sans-serif;
+    font-size:17px; line-height:1.5;
+    padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);
+  }
+  main{max-width:480px; margin:0 auto; padding:32px 20px 48px}
+  .brand{font-family:'Anton',Impact,'Arial Narrow',sans-serif; font-size:44px; line-height:1; margin:0; letter-spacing:.5px; text-align:center}
+  .brand .g{color:var(--navy)} .brand .p{color:var(--orange)}
+  .intro{text-align:center; color:var(--muted); margin:10px 0 28px}
+
+  fieldset{border:0; margin:0; padding:0}
+  legend{font-weight:800; font-size:19px; margin-bottom:12px; padding:0}
+  .plan{
+    display:grid; grid-template-columns:auto 1fr auto; gap:4px 14px; align-items:center;
+    background:var(--paper); border:2px solid var(--line); border-radius:14px;
+    padding:14px 16px; margin-bottom:10px; cursor:pointer;
+  }
+  .plan input{width:20px; height:20px; accent-color:var(--orange); margin:0; grid-row:span 2}
+  .plan .name{font-weight:800}
+  .plan .price{font-weight:800; font-size:20px; color:var(--navy); grid-row:span 2}
+  .plan .sub{color:var(--muted); font-size:14px; grid-column:2}
+  .plan:has(input:checked){border-color:var(--orange); background:#FFF1DF}
+  .plan:has(input:focus-visible){outline:3px solid var(--navy); outline-offset:2px}
+  select{
+    grid-column:2 / 4; margin-top:10px; width:100%; font:inherit; font-size:16px;
+    padding:10px 12px; border:2px solid var(--line); border-radius:10px; background:var(--paper); color:var(--ink);
+  }
+  select:disabled{opacity:.5}
+
+  .field{display:block; margin-top:16px}
+  .field span{display:block; font-weight:800; margin-bottom:6px}
+  .field input{
+    width:100%; font:inherit; font-size:18px; letter-spacing:1px; padding:12px 14px;
+    border:2px solid var(--line); border-radius:12px; background:var(--paper); color:var(--ink);
+  }
+  .field input:focus-visible{outline:3px solid var(--navy); outline-offset:2px; border-color:var(--navy)}
+  .field input.bad{border-color:var(--red)}
+  .phonebox{display:flex; align-items:stretch}
+  .phonebox .cc{
+    display:flex; align-items:center; padding:0 14px; font-weight:800; font-size:18px; color:var(--navy);
+    background:#FBF4E8; border:2px solid var(--line); border-right:0; border-radius:12px 0 0 12px;
+  }
+  .phonebox input{border-radius:0 12px 12px 0; min-width:0}
+  .couponbox{display:flex; gap:8px}
+  .couponbox input{min-width:0; flex:1; text-transform:uppercase}
+  .couponbox button{flex:0 0 auto; border:0; border-radius:12px; padding:0 18px; font-weight:800; background:#1A237E; color:#fff; cursor:pointer}
+  #couponMsg.ok{color:#2E7D32; font-weight:700} #couponMsg.bad{color:#B71C1C}
+  .pay s{opacity:.7; font-weight:600; margin-right:6px}
+  .field small{display:block; color:var(--muted); font-size:13.5px; margin-top:6px}
+  .pay{
+    display:block; width:100%; margin-top:18px; padding:16px; border:0; border-radius:14px;
+    background:var(--orange); color:#fff; font:inherit; font-weight:800; font-size:19px; cursor:pointer;
+  }
+  .pay:disabled{opacity:.6; cursor:wait}
+  .pay:focus-visible,.btn:focus-visible{outline:3px solid var(--navy); outline-offset:3px}
+  .fine{color:var(--muted); font-size:14px; margin:14px 0 0}
+  .msg{margin-top:14px; font-weight:700; min-height:1.5em}
+  .msg.err{color:var(--red)}
+
+  .result{margin-top:8px; text-align:center}
+  .result h2{font-size:22px; margin:0 0 6px; color:var(--green)}
+  .ticket{
+    margin:18px 0; padding:22px 12px; background:var(--paper);
+    border:3px dashed var(--orange); border-radius:16px;
+  }
+  .code{
+    font-family:'Anton',Impact,'Arial Narrow',sans-serif; font-size:40px; letter-spacing:3px;
+    color:var(--navy); user-select:all; word-break:break-all;
+  }
+  .what{color:var(--muted); margin-top:6px; font-size:15px}
+  .row{display:flex; gap:10px; flex-wrap:wrap}
+  .btn{
+    flex:1 1 140px; padding:13px; border-radius:12px; font:inherit; font-weight:800; font-size:16px;
+    cursor:pointer; text-decoration:none; text-align:center; border:2px solid var(--navy); color:var(--navy); background:var(--paper);
+  }
+  .btn.wa{background:#1FA855; border-color:#1FA855; color:#fff}
+  .how{text-align:left; background:var(--paper); border-radius:14px; padding:14px 18px; margin-top:18px; border:1px solid var(--line)}
+  .how ol{margin:6px 0 0; padding-left:20px}
+  .history{margin-top:34px}
+  .history h3{font-size:16px; margin:0 0 8px}
+  .history li{font-size:15px; margin-bottom:4px}
+  .history code{font-weight:800; color:var(--navy); font-family:inherit; letter-spacing:1px}
+  .legal{display:flex; flex-wrap:wrap; justify-content:center; gap:6px 16px; margin-top:34px; padding-top:16px; border-top:1px solid var(--line); font-size:14px}
+  .legal a{color:var(--muted); font-weight:700}
+  .legal a:hover{color:var(--navy)}
+  [hidden]{display:none !important}
+  @media (prefers-reduced-motion:no-preference){
+    .ticket{animation:pop .35s ease-out}
+    @keyframes pop{from{transform:scale(.94);opacity:0}to{transform:none;opacity:1}}
+  }
+</style>
+<style>
+  .perks{background:var(--paper); border:1px solid var(--line); border-radius:14px; padding:14px 18px; margin:0 0 22px}
+  .perks h2{font-size:18px; margin:0 0 6px; color:var(--navy)}
+  .perks ul{margin:0; padding-left:20px}
+  .perks li{margin:3px 0}
+  .pricebig{display:flex; align-items:baseline; gap:10px; justify-content:center; margin:4px 0 18px}
+  .pricebig b{font-family:'Anton',Impact,sans-serif; font-size:44px; color:var(--orange); font-weight:400}
+  .pricebig s{color:var(--muted)}
+  .qty{display:flex; align-items:stretch; gap:8px}
+  .qty button{flex:0 0 52px; border:2px solid var(--line); background:var(--paper); border-radius:12px; font:inherit; font-size:24px; font-weight:800; color:var(--navy); cursor:pointer}
+  .qty input{text-align:center; font-weight:800}
+  .total{margin-top:14px; background:#FFF1DF; border:2px solid var(--orange); border-radius:14px; padding:12px 16px; display:flex; justify-content:space-between; font-weight:800}
+  .total span:last-child{color:var(--navy); font-size:20px}
+  .codes{columns:2; column-gap:10px; text-align:left; margin:14px 0; padding:14px; background:var(--paper); border:3px dashed var(--orange); border-radius:16px}
+  .codes div{break-inside:avoid; font-weight:800; color:var(--navy); letter-spacing:.5px; padding:3px 0; font-size:15px; white-space:nowrap}
+  @media (max-width:360px){.codes{columns:1}}
+  .codes div small{color:var(--muted); font-weight:700; letter-spacing:0; margin-right:6px}
+  .hist li a{color:var(--navy); font-weight:800}
+</style>
+<body>
+<main>
+  <h1 class="brand"><span class="g">Gyaan</span><span class="p">Pe</span></h1>
+  <p class="intro">Tuition aur coaching centres ke liye <b>Tuition Pass</b></p>
+
+  <section class="perks">
+    <h2>Har bachche ko poora GyaanPe Premium</h2>
+    <ul>
+      <li>CBSE Class 1 se 10: har chapter ka practice quiz</li>
+      <li>Class 10 ke liye Mock Test aur Test Series</li>
+      <li>Worksheet generator, AI tutor, doubt solver</li>
+      <li>Teacher Dashboard: kaun padh raha hai, kahan atak raha hai</li>
+      <li><b>31 March 2027 tak</b>, ek baar payment</li>
+    </ul>
+  </section>
+
+  <div class="pricebig"><s>₹299</s><b>₹99</b><span>per bachcha</span></div>
+
+  <section id="buy">
+    <label class="field" for="centre">
+      <span>Tuition / coaching ka naam</span>
+      <input id="centre" type="text" maxlength="60" autocomplete="organization" placeholder="Jaise Sharma Tuition Classes">
+    </label>
+
+    <div class="field">
+      <span id="qtyLbl">Kitne bachchon ke liye? <small style="display:inline">(kam se kam 10)</small></span>
+      <div class="qty" role="group" aria-labelledby="qtyLbl">
+        <button type="button" id="minus" aria-label="Kam karein">−</button>
+        <input id="qty" type="number" inputmode="numeric" min="10" max="200" value="20" aria-labelledby="qtyLbl">
+        <button type="button" id="plus" aria-label="Zyada karein">+</button>
+      </div>
+    </div>
+
+    <label class="field" for="phone">
+      <span>Aapka mobile number</span>
+      <div class="phonebox">
+        <span class="cc" aria-hidden="true">+91</span>
+        <input id="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="14" placeholder="10 digit mobile number" aria-label="Aapka mobile number, +91">
+      </div>
+      <small>Receipt aur madad ke liye. Ye number kisi aur ko nahi diya jata.</small>
+    </label>
+
+    <div class="total"><span id="totLbl">20 × ₹99</span><span id="tot">₹1,980</span></div>
+
+    <button class="pay" id="payBtn" type="button">₹1,980 pay karein</button>
+    <p class="fine">Payment ke turant baad har bachche ke liye alag unlock code milega. Ek code 2 phone pe chalta hai (bachcha + parent).</p>
+    <p class="msg" id="msg" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="result" id="result" hidden>
+    <h2>Payment ho gaya</h2>
+    <p id="resSub"></p>
+    <div class="codes" id="codeList"></div>
+    <div class="row">
+      <button class="btn" id="copyBtn" type="button">Saare codes copy karein</button>
+      <button class="btn" id="dlBtn" type="button">Excel file download</button>
+    </div>
+    <div class="row" style="margin-top:10px"><a class="btn wa" id="waBtn" target="_blank" rel="noopener">Khud ko WhatsApp karein</a></div>
+    <div class="how">
+      <strong>Bachchon ko kaise dein</strong>
+      <ol>
+        <li>Har bachche ko ek code dijiye (WhatsApp ya parchi pe likhkar).</li>
+        <li>Bachcha GyaanPe app (Play Store) kholkar "GO PREMIUM" → "Code se unlock karein" mein code daale.</li>
+        <li>Progress dekhne ke liye <a href="teacher.html">Teacher Dashboard</a> pe apni class banaiye.</li>
+      </ol>
+    </div>
+    <p class="fine">Ye page codes ko is phone pe yaad rakhta hai. Phir bhi file download karke ya WhatsApp pe sambhaal lijiye.</p>
+  </section>
+
+  <section class="history hist" id="history" hidden>
+    <h3>Is phone se kharide gaye Tuition Pass</h3>
+    <ul id="historyList"></ul>
+  </section>
+
+  <p class="fine" style="text-align:center;margin-top:28px">Koi sawal? <a href="https://wa.me/917008112031?text=Hi%20GyaanPe%2C%20Tuition%20Pass%20ke%20baare%20mein%20poochna%20hai">WhatsApp karein</a> · Akele bachche ke liye <a href="buy.html">yahan dekhiye</a></p>
+
+  <nav class="legal" aria-label="Policies">
+    <a href="terms.html">Terms</a>
+    <a href="refund.html">Refund Policy</a>
+    <a href="privacy.html">Privacy Policy</a>
+    <a href="contact.html">Contact</a>
+  </nav>
+</main>
+
+<script>
+(function(){
+  var W = 'https://gyaanpe-pay.mahapatraswapnajit.workers.dev';
+  var PRODUCT = 'tuition_pass_2027', PRICE = 99, MIN = 10, MAX = 200;
+  var $ = function(id){ return document.getElementById(id); };
+  var qtyEl = $('qty'), payBtn = $('payBtn'), msg = $('msg'), phoneEl = $('phone'), centreEl = $('centre');
+
+  function load(k, d){ try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } }
+  function save(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+  function drop(k){ try { localStorage.removeItem(k); } catch(e){} }
+  function rs(n){ return '₹' + n.toLocaleString('en-IN'); }
+  function say(t, isErr){ msg.textContent = t || ''; msg.className = 'msg' + (isErr ? ' err' : ''); }
+  function busy(b){ payBtn.disabled = b; }
+  function post(path, body){
+    return fetch(W + path, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) })
+      .then(function(r){ return r.json(); });
+  }
+
+  function qty(){ var n = parseInt(qtyEl.value, 10); return isNaN(n) ? 0 : n; }
+  function refresh(){
+    var n = qty(), ok = n >= MIN && n <= MAX;
+    $('totLbl').textContent = (ok ? n : '–') + ' × ₹99';
+    $('tot').textContent = ok ? rs(n * PRICE) : '–';
+    payBtn.textContent = ok ? rs(n * PRICE) + ' pay karein' : 'Bachche ' + MIN + ' se ' + MAX + ' ke beech chuniye';
+    payBtn.disabled = !ok;
+    qtyEl.classList.toggle('bad', !ok);
+  }
+  function step(d){ var n = qty() || MIN; qtyEl.value = Math.min(MAX, Math.max(MIN, n + d)); refresh(); }
+  $('minus').addEventListener('click', function(){ step(-1); });
+  $('plus').addEventListener('click', function(){ step(1); });
+  qtyEl.addEventListener('input', refresh);
+  qtyEl.addEventListener('blur', function(){ if (qty() && (qty() < MIN || qty() > MAX)) { qtyEl.value = Math.min(MAX, Math.max(MIN, qty())); refresh(); } });
+  try { var q = parseInt(new URLSearchParams(location.search).get('n'), 10); if (q >= MIN && q <= MAX) qtyEl.value = q; } catch(e){}
+  refresh();
+
+  function cleanPhone(v){
+    var d = String(v||'').replace(/\D/g,'');
+    if (d.length === 12 && d.indexOf('91') === 0) d = d.slice(2);
+    if (d.length === 11 && d.charAt(0) === '0') d = d.slice(1);
+    return /^[6-9]\d{9}$/.test(d) ? d : '';
+  }
+  try { var sp = localStorage.getItem('gp_phone'); if (sp) phoneEl.value = sp; var sc = localStorage.getItem('gp_centre'); if (sc) centreEl.value = sc; } catch(e){}
+  phoneEl.addEventListener('input', function(){ phoneEl.classList.remove('bad'); });
+  centreEl.addEventListener('input', function(){ centreEl.classList.remove('bad'); });
+
+  var cf = null;
+  function cashfree(){ if (cf) return cf; if (typeof Cashfree === 'undefined') return null; cf = Cashfree({ mode:'production' }); return cf; }
+
+  payBtn.addEventListener('click', function(){
+    var sdk = cashfree();
+    if (!sdk) { say('Payment system load nahi hua. Internet check karke page refresh karein.', true); return; }
+    var centre = centreEl.value.trim();
+    if (centre.length < 3) { centreEl.classList.add('bad'); centreEl.focus(); say('Tuition ya coaching ka naam likhiye.', true); return; }
+    var n = qty(); if (!(n >= MIN && n <= MAX)) { qtyEl.focus(); say('Bachche ' + MIN + ' se ' + MAX + ' ke beech chuniye.', true); return; }
+    var phone = cleanPhone(phoneEl.value);
+    if (!phone) { phoneEl.classList.add('bad'); phoneEl.focus(); say('Sahi 10 digit mobile number daaliye.', true); return; }
+    phoneEl.value = phone;
+    try { localStorage.setItem('gp_phone', phone); localStorage.setItem('gp_centre', centre); } catch(e){}
+    busy(true); say('Payment khul raha hai…');
+    post('/order', { product:PRODUCT, qty:n, phone:phone, note:centre }).then(function(o){
+      if (!o.ok) throw new Error(o.error || 'order');
+      var pend = { orderId:o.orderId, product:PRODUCT };
+      save('gp_pending_tp', pend);
+      return sdk.checkout({ paymentSessionId:o.paymentSessionId, redirectTarget:'_modal' }).then(function(result){
+        if (result && result.paymentDetails) { confirmPay(pend); return; }
+        confirmPay(pend, 0, true);
+      });
+    }).catch(function(){ busy(false); say('Abhi payment shuru nahi ho paaya. Thodi der mein dobara try karein.', true); });
+  });
+
+  function confirmPay(p, tries, quiet){
+    tries = tries || 0;
+    busy(true); say(quiet ? 'Payment status check ho raha hai…' : 'Payment check ho raha hai, codes ban rahe hain…');
+    post('/confirm', p).then(function(res){
+      if (res.ok && res.batch) { drop('gp_pending_tp'); show(res, p.orderId); return; }
+      if (res.error === 'not_paid') {
+        if (!quiet && tries < 5) { setTimeout(function(){ confirmPay(p, tries + 1); }, 3000); return; }
+        drop('gp_pending_tp'); busy(false); refresh();
+        say(quiet ? 'Payment band kar diya gaya. Jab chahein dobara try karein.' : 'Payment complete nahi hua. Paisa kata ho to 5-7 din mein wapas aa jata hai.', !quiet);
+        return;
+      }
+      if (res.error === 'busy' && tries < 6) { setTimeout(function(){ confirmPay(p, tries + 1, quiet); }, 4000); return; }
+      busy(false);
+      say('Codes nahi ban paaye (' + res.error + '). Order ID ' + p.orderId + ' ke saath humein WhatsApp karein.', true);
+    }).catch(function(){
+      if (tries < 3) { setTimeout(function(){ confirmPay(p, tries + 1, quiet); }, 2500); return; }
+      busy(false); say('Internet ki wajah se check nahi ho paaya. Page refresh karein, codes apne aap aa jayenge.', true);
+    });
+  }
+
+  var cur = null;
+  function show(res, orderId){
+    cur = res;
+    var until = res.expiresAt ? new Date(res.expiresAt).toLocaleDateString('en-IN', {day:'numeric', month:'long', year:'numeric'}) : '';
+    $('resSub').textContent = (res.note ? res.note + ': ' : '') + res.count + ' bachchon ke codes' + (until ? ', ' + until + ' tak Premium' : '') + '.';
+    var box = $('codeList'); box.innerHTML = '';
+    res.codes.forEach(function(c, i){
+      var d = document.createElement('div'), s = document.createElement('small');
+      s.textContent = (i + 1) + '.'; d.appendChild(s); d.appendChild(document.createTextNode(c)); box.appendChild(d);
+    });
+    var text = 'GyaanPe Tuition Pass' + (res.note ? ' (' + res.note + ')' : '') + ': ' + res.count + ' codes\n' +
+      res.codes.map(function(c, i){ return (i + 1) + '. ' + c; }).join('\n') +
+      '\n\nBachcha GyaanPe app mein GO PREMIUM > Code se unlock karein mein code daale.';
+    $('waBtn').href = 'https://wa.me/?text=' + encodeURIComponent(text);
+    var h = load('gp_tpass', []);
+    if (!h.some(function(x){ return x.orderId === orderId; })) {
+      h.unshift({ orderId:orderId, note:res.note || '', count:res.count, ts:Date.now() });
+      save('gp_tpass', h.slice(0, 20));
+    }
+    renderHistory();
+    $('buy').hidden = true; $('result').hidden = false; say('');
+    document.querySelector('.perks').hidden = true; document.querySelector('.pricebig').hidden = true;
+    window.scrollTo(0, 0);
+  }
+
+  $('copyBtn').addEventListener('click', function(){
+    if (!cur) return;
+    var b = this, t = cur.codes.map(function(c, i){ return (i + 1) + '. ' + c; }).join('\n');
+    function done(){ b.textContent = 'Copy ho gaya'; setTimeout(function(){ b.textContent = 'Saare codes copy karein'; }, 2000); }
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, function(){ b.textContent = 'Codes ko dabake copy karein'; });
+    else b.textContent = 'Codes ko dabake copy karein';
+  });
+  $('dlBtn').addEventListener('click', function(){
+    if (!cur) return;
+    var rows = [['No', 'Bachche ka naam (khud likhein)', 'Unlock code', 'Kaise use karein']];
+    cur.codes.forEach(function(c, i){ rows.push([i + 1, '', c, 'GyaanPe app > GO PREMIUM > Code se unlock karein']); });
+    var csv = '\ufeff' + rows.map(function(r){ return r.map(function(v){ return '"' + String(v).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type:'text/csv;charset=utf-8' }));
+    a.download = 'GyaanPe_Tuition_Pass_codes.csv'; document.body.appendChild(a); a.click(); a.remove();
+  });
+
+  function renderHistory(){
+    var h = load('gp_tpass', []), ul = $('historyList'); ul.innerHTML = '';
+    h.forEach(function(x){
+      var li = document.createElement('li'), a = document.createElement('a');
+      a.href = '#'; a.textContent = (x.note || 'Tuition Pass') + ': ' + x.count + ' codes';
+      a.addEventListener('click', function(e){ e.preventDefault(); confirmPay({ orderId:x.orderId, product:PRODUCT }, 0, true); });
+      li.appendChild(a); li.appendChild(document.createTextNode(', ' + new Date(x.ts).toLocaleDateString('en-IN')));
+      ul.appendChild(li);
+    });
+    $('history').hidden = h.length === 0;
+  }
+  renderHistory();
+
+  var pending = load('gp_pending_tp', null);
+  if (pending && pending.orderId) confirmPay(pending, 0, true);
+})();
+</script>
+</body>
+</html>

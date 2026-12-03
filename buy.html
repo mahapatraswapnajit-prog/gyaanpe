@@ -60,6 +60,11 @@
     background:#FBF4E8; border:2px solid var(--line); border-right:0; border-radius:12px 0 0 12px;
   }
   .phonebox input{border-radius:0 12px 12px 0; min-width:0}
+  .couponbox{display:flex; gap:8px}
+  .couponbox input{min-width:0; flex:1; text-transform:uppercase}
+  .couponbox button{flex:0 0 auto; border:0; border-radius:12px; padding:0 18px; font-weight:800; background:#1A237E; color:#fff; cursor:pointer}
+  #couponMsg.ok{color:#2E7D32; font-weight:700} #couponMsg.bad{color:#B71C1C}
+  .pay s{opacity:.7; font-weight:600; margin-right:6px}
   .field small{display:block; color:var(--muted); font-size:13.5px; margin-top:6px}
   .pay{
     display:block; width:100%; margin-top:18px; padding:16px; border:0; border-radius:14px;
@@ -152,6 +157,15 @@
       <small>Payment receipt aur madad ke liye. Ye number kisi aur ko nahi diya jata.</small>
     </label>
 
+    <div class="field coupon">
+      <span>Coupon code <small>(agar hai)</small></span>
+      <div class="couponbox">
+        <input id="coupon" type="text" autocomplete="off" autocapitalize="characters" maxlength="20" placeholder="Jaise HALF50" aria-label="Coupon code">
+        <button id="couponBtn" type="button">Lagaiye</button>
+      </div>
+      <small id="couponMsg" role="status" aria-live="polite"></small>
+    </div>
+
     <button class="pay" id="payBtn" type="button">₹199 pay karein</button>
     <p class="fine">Ek code 3 phone/tablet pe chalta hai. Premium ke din code pehli baar daalne se ginne shuru hote hain.</p>
     <p class="msg" id="msg" role="status" aria-live="polite"></p>
@@ -225,11 +239,39 @@
     return p;
   }
 
+  // ---- coupon ----
+  var couponEl = $('coupon'), couponMsg = $('couponMsg'), applied = null;   // applied = {code, product, amount (paise)}
+  function normCoupon(v){ return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20); }
+  function couponSay(t, cls){ couponMsg.textContent = t || ''; couponMsg.className = cls || ''; }
+  var COUPON_ERR = { coupon_invalid:'Ye coupon sahi nahi hai.', coupon_expired:'Is coupon ki tareekh nikal gayi hai.',
+    coupon_used_up:'Ye coupon poora use ho chuka hai.', coupon_not_for_plan:'Ye coupon is plan pe nahi chalta.' };
+  function applyCoupon(quiet){
+    var c = normCoupon(couponEl.value); couponEl.value = c; applied = null; refresh();
+    if (!c) { couponSay(''); return; }
+    var p = productKey(); couponSay('Coupon check ho raha hai…');
+    post('/coupon', { coupon:c, product:p }).then(function(r){
+      if (productKey() !== p || normCoupon(couponEl.value) !== c) return;
+      if (r.ok) { applied = { code:c, product:p, amount:r.amount }; couponSay('✓ ' + r.pct + '% off laga: ₹' + (r.amount/100).toLocaleString('en-IN') + ' dena hai', 'ok'); }
+      else couponSay(COUPON_ERR[r.error] || 'Coupon nahi laga.', quiet ? '' : 'bad');
+      refresh();
+    }).catch(function(){ couponSay('Coupon check nahi ho paaya. Internet check karein.', 'bad'); });
+  }
+  $('couponBtn').addEventListener('click', function(){ applyCoupon(false); });
+  couponEl.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); applyCoupon(false); } });
+  couponEl.addEventListener('input', function(){ if (applied) { applied = null; couponSay(''); refresh(); } });
+
   function refresh(){
     sel.disabled = plan() !== 'course';
-    payBtn.textContent = '₹' + PRICES[plan()].toLocaleString('en-IN') + ' pay karein';
+    var full = PRICES[plan()];
+    if (applied && applied.product === productKey()) {
+      payBtn.innerHTML = '<s>₹' + full.toLocaleString('en-IN') + '</s>₹' + (applied.amount/100).toLocaleString('en-IN') + ' pay karein';
+    } else {
+      payBtn.textContent = '₹' + full.toLocaleString('en-IN') + ' pay karein';
+    }
   }
-  document.querySelectorAll('input[name=plan]').forEach(function(r){ r.addEventListener('change', refresh); });
+  function planChanged(){ refresh(); if (normCoupon(couponEl.value)) applyCoupon(true); }
+  document.querySelectorAll('input[name=plan]').forEach(function(r){ r.addEventListener('change', planChanged); });
+  sel.addEventListener('change', planChanged);
 
   // App se aaye to plan pehle se chuna ho: buy.html?p=premium_365 / ?p=course_maths30
   (function(){
@@ -246,6 +288,8 @@
     }
   })();
   refresh();
+  // Coupon link: buy.html?p=board_pass_2027&c=HALF50
+  try { var qc = new URLSearchParams(location.search).get('c'); if (qc) { couponEl.value = qc; setTimeout(function(){ applyCoupon(false); }, 0); } } catch(e){}
 
   function say(t, isErr){ msg.textContent = t || ''; msg.className = 'msg' + (isErr ? ' err' : ''); }
   function busy(b){ payBtn.disabled = b; }
@@ -293,8 +337,13 @@
     try { localStorage.setItem('gp_phone', phone); } catch(e){}
     var p = productKey();
     busy(true); say('Payment khul raha hai…');
-    post('/order', { product:p, phone:phone }).then(function(o){
-      if (!o.ok) throw new Error(o.error || 'order');
+    var body = { product:p, phone:phone };
+    if (applied && applied.product === p) body.coupon = applied.code;
+    post('/order', body).then(function(o){
+      if (!o.ok) {
+        if (String(o.error || '').indexOf('coupon_') === 0) { applied = null; refresh(); couponSay(COUPON_ERR[o.error] || 'Coupon nahi laga.', 'bad'); busy(false); say('Coupon ab nahi chal raha. Bina coupon ke pay kar sakte hain.', true); return; }
+        throw new Error(o.error || 'order');
+      }
       var pend = { orderId:o.orderId, product:p };
       save('gp_pending_cf', pend);
       return sdk.checkout({ paymentSessionId:o.paymentSessionId, redirectTarget:'_modal' }).then(function(result){

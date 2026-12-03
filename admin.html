@@ -138,6 +138,23 @@
         <div class="wrap"><table><thead><tr><th>#</th><th>Code</th><th>Status</th><th>Valid till</th></tr></thead><tbody id="bRows"></tbody></table></div>
       </div>
 
+      <h2>Discount coupons</h2>
+      <div class="card">
+        <p class="muted" style="margin-top:0">Kisi parent ko discount dena ho to coupon banaiye aur link bhejiye. Coupon buy page pe lagta hai, paisa kam katta hai.</p>
+        <div class="grid2">
+          <div><label for="kCode">Coupon code (4 se 20 akshar, A-Z 0-9)</label><input type="text" id="kCode" maxlength="20" placeholder="Jaise HALF50" style="text-transform:uppercase"></div>
+          <div><label for="kPct">Kitna % off (1 se 90)</label><input type="number" id="kPct" min="1" max="90" value="50"></div>
+          <div><label for="kPlan">Kis plan pe chalega</label><select id="kPlan"><option value="board_pass_2027">Class 10 Board Exam Pass</option><option value="premium_30">Premium, 30 din</option><option value="premium_365">Premium, 1 saal</option><option value="">Sabhi plan</option></select></div>
+          <div><label for="kUses">Kitni baar use ho (0 = koi limit nahi)</label><input type="number" id="kUses" min="0" value="10"></div>
+          <div><label for="kDays">Kitne din chale (0 = hamesha)</label><input type="number" id="kDays" min="0" value="30"></div>
+          <div><label for="kNote">Note (kiske liye)</label><input type="text" id="kNote" maxlength="100" placeholder="Jaise WhatsApp parents, Dec"></div>
+        </div>
+        <div class="row" style="display:flex;gap:10px;margin-top:14px"><button class="btn" id="kBtn" type="button">Coupon banayein</button></div>
+        <p class="msg" id="kMsg" role="status" aria-live="polite"></p>
+      </div>
+      <h2>Coupons ki list <button class="btn ghost" id="kRefresh" type="button" style="margin-left:auto">Refresh</button></h2>
+      <div class="wrap"><table><thead><tr><th>Code</th><th>% off</th><th>Plan</th><th>Use</th><th>Kab tak</th><th>Note</th><th></th></tr></thead><tbody id="kList"></tbody></table></div>
+
       <h2>Purane batches <button class="btn ghost" id="bRefresh" type="button" style="margin-left:auto">Refresh</button></h2>
       <div class="wrap"><table><thead><tr><th>Date</th><th>School / class</th><th>Plan</th><th>Codes</th><th>Phone/code</th></tr></thead><tbody id="bList"></tbody></table></div>
       <p class="msg err" id="bMsg" role="status" aria-live="polite"></p>
@@ -272,6 +289,7 @@ var CONFIG = {
   var PAY = 'https://gyaanpe-pay.mahapatraswapnajit.workers.dev';
   var COURSES = [['maths30','Maths'],['english30','English'],['hindi30','Hindi'],['science30','Science'],['gk30','General Knowledge'],['vedic30','Vedic Maths'],['logic30','Logic'],['coding30','Coding'],['computer30','Computer'],['ailab30','AI Lab'],['speaking30','Speaking'],['money30','Money'],['space30','Space'],['body30','Human Body'],['dino30','Dinosaurs'],['ocean30','Ocean'],['nature30','Nature'],['env30','Environment'],['geo30','Geography'],['ancient30','Ancient History'],['freedom30','Freedom Struggle'],['chess30','Chess'],['art30','Art'],['creative30','Creative Writing'],['music30','Music'],['health30','Health'],['manners30','Manners'],['study30','Study Skills']];
   function planName(p){
+    if (p === 'board_pass_2027') return 'Class 10 Board Pass';
     if (p === 'premium_365') return 'Premium, 1 saal';
     if (p === 'premium_30') return 'Premium, 30 din';
     if (p && p.indexOf('course_') === 0){ var id=p.slice(7); for (var i=0;i<COURSES.length;i++) if (COURSES[i][0]===id) return 'Course: '+COURSES[i][1]; return 'Course: '+id; }
@@ -291,7 +309,7 @@ var CONFIG = {
   function errText(e){ return e && e.code === 'unauthorized' ? 'Admin key galat hai.' : 'Kuch gadbad hui: ' + (e && e.message || 'network'); }
 
   $('tabT').onclick = function(){ $('tabT').setAttribute('aria-selected','true'); $('tabC').setAttribute('aria-selected','false'); $('paneT').hidden=false; $('paneC').hidden=true; };
-  $('tabC').onclick = function(){ $('tabC').setAttribute('aria-selected','true'); $('tabT').setAttribute('aria-selected','false'); $('paneT').hidden=true; $('paneC').hidden=false; if (akey()) loadBatches(); };
+  $('tabC').onclick = function(){ $('tabC').setAttribute('aria-selected','true'); $('tabT').setAttribute('aria-selected','false'); $('paneT').hidden=true; $('paneC').hidden=false; if (akey()) { loadBatches(); loadCoupons(); } };
 
   var curBatch = null;
   $('genBtn').onclick = function(){
@@ -359,6 +377,39 @@ var CONFIG = {
     }).join('');
     window.print();
   };
+
+  // ---- discount coupons ----
+  function buyLink(c){ return 'https://gyaanpe.com/buy?' + (c.products && c.products.length === 1 ? 'p=' + c.products[0] + '&' : '') + 'c=' + c.code; }
+  $('kBtn').onclick = function(){
+    var m = $('kMsg'), code = $('kCode').value.toUpperCase().replace(/[^A-Z0-9]/g,''), pct = parseInt($('kPct').value,10)||0, pl = $('kPlan').value;
+    if (!akey()) { m.className='msg err'; m.textContent='Pehle admin key daaliye.'; return; }
+    if (code.length < 4) { m.className='msg err'; m.textContent='Code kam se kam 4 akshar ka ho.'; return; }
+    if (pct < 1 || pct > 90) { m.className='msg err'; m.textContent='1 se 90 % ke beech daaliye.'; return; }
+    var body = { code:code, pct:pct, maxUses:parseInt($('kUses').value,10)||0, days:parseInt($('kDays').value,10)||0, products: pl ? [pl] : [], note:$('kNote').value.trim() };
+    if (!confirm(code+': '+pct+'% off, '+(pl ? planName(pl) : 'sabhi plan')+', '+(body.maxUses||'unlimited')+' baar, '+(body.days ? body.days+' din' : 'hamesha')+'. Pakka?')) return;
+    $('kBtn').disabled = true; m.className='msg'; m.textContent='Ban raha hai…';
+    api('/admin/coupon','POST',body).then(function(j){
+      m.className='msg'; m.textContent='Ban gaya. Parent ko ye link bhejiye: ' + buyLink(j.coupon); loadCoupons();
+    }).catch(function(e){ m.className='msg err'; m.textContent = e.code === 'exists' ? 'Ye code pehle se hai. Doosra naam rakhiye.' : errText(e); })
+      .then(function(){ $('kBtn').disabled = false; });
+  };
+  function loadCoupons(){
+    $('kList').innerHTML = '<tr><td colspan="7" class="muted">Loading…</td></tr>';
+    api('/admin/coupons','POST',{}).then(function(j){
+      var list = (j.coupons||[]).sort(function(a,b){ return (b.created||0)-(a.created||0); });
+      $('kList').innerHTML = list.length ? list.map(function(c){
+        var live = !c.disabled && !(c.expires && Date.now() > c.expires) && !(c.maxUses && c.used >= c.maxUses);
+        return '<tr><td class="mono">'+esc(c.code)+'</td><td>'+c.pct+'%</td><td>'+esc(c.products && c.products.length ? c.products.map(planName).join(', ') : 'Sabhi')+'</td><td>'+(c.used||0)+(c.maxUses ? ' / '+c.maxUses : '')+'</td><td>'+(c.expires ? new Date(c.expires).toLocaleDateString('en-IN') : 'Hamesha')+'</td><td>'+esc(c.note||'')+'</td><td>'+
+          (live ? '<button class="btn ghost k-copy" type="button" data-l="'+esc(buyLink(c))+'">Link copy</button> <button class="btn ghost k-off" type="button" data-c="'+esc(c.code)+'">Band karein</button>' : '<span class="no-t">Band</span>')+'</td></tr>';
+      }).join('') : '<tr><td colspan="7" class="muted">Abhi koi coupon nahi.</td></tr>';
+      Array.prototype.forEach.call(document.querySelectorAll('.k-copy'), function(b){ b.onclick = function(){ navigator.clipboard.writeText(b.getAttribute('data-l')).then(function(){ b.textContent='Copy ho gaya'; }); }; });
+      Array.prototype.forEach.call(document.querySelectorAll('.k-off'), function(b){ b.onclick = function(){
+        if (!confirm(b.getAttribute('data-c')+' band karein? Iske baad ye kisi pe nahi chalega.')) return;
+        b.disabled = true; api('/admin/coupon-off','POST',{code:b.getAttribute('data-c')}).then(loadCoupons).catch(function(e){ b.disabled=false; alert(errText(e)); });
+      }; });
+    }).catch(function(e){ $('kList').innerHTML = '<tr><td colspan="7" class="msg err">'+esc(errText(e))+'</td></tr>'; });
+  }
+  $('kRefresh').onclick = loadCoupons;
 
   function act(uid, what, btn){
     var ok = what === 'approve';

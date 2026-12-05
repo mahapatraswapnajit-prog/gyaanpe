@@ -16879,7 +16879,7 @@ body.gp-web #premiumScreen .pass-badge{display:none !important;}
       pq: d.pq||0, pw: d.pw||0, share: d.share||0, wa: d.wa||0,
       prs: d.prs||0, pdl: d.pdl||0, pso: d.pso||0, bt: d.bt||0, bok: d.bok||0, bpt: d.bpt||0, wib: d.wib||0,
       pd1: d.pd1||0, gft: d.gft||0, gfc: d.gfc||0, rto: d.rto||0, rts: d.rts||0, rte: d.rte||0, rtl: d.rtl||0, rtb: d.rtb||0,
-      fs: d.fs||0, fd: d.fd||0, fo: d.fo||0,
+      fs: d.fs||0, fd: d.fd||0, fo: d.fo||0, fa: d.fa||0, mg: d.mg||0,
       pu: pushState(), lv: parseInt(g('gp_rate_lv')||'0',10) || 0,
       t: Date.now()
     };
@@ -17301,37 +17301,49 @@ function gpHomeQuiz(){try{openDailyQuiz();}catch(e){}
   }
   function g(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function s(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
-  function close(){ var o=document.getElementById('gpMission'); if(o) o.remove(); }
-  function card(sec, cls){
-    if(document.getElementById('gpMission')) return;
-    var tier = TIER[cls], n = String(cls).replace('c','');
-    var ch = ''; try{ ch = tier ? (tier.ico + ' ' + tier.n) : ((typeof CHAPTERS!=='undefined' && CHAPTERS[sec] && CHAPTERS[sec][0]) || ''); }catch(e){}
-    var what = tier ? (tier.label + ' ka pehla khel: <b>10 aasaan sawaal</b> khelo aur <b>+50 bonus XP</b> pao.')
-                    : ('Class ' + n + ' Maths, Chapter 1 ke sirf <b>5 sawaal</b> khelo aur <b>+50 bonus XP</b> pao.');
-    var o = document.createElement('div');
-    o.id = 'gpMission';
-    o.style.cssText = 'position:fixed;inset:0;background:rgba(10,14,40,.55);display:flex;align-items:center;justify-content:center;z-index:100002;padding:16px;';
-    o.innerHTML =
-      '<div style="background:#fff;border-radius:20px;max-width:360px;width:100%;padding:22px;text-align:center;font-family:Nunito,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.25);">'
-      + '<div style="font-size:46px;line-height:1;">🎯</div>'
-      + '<h3 style="margin:10px 0 6px;color:#1A237E;font-size:21px;">Pehla mission!</h3>'
-      + '<p style="margin:0 0 6px;color:#444;font-size:15px;line-height:1.5;">' + what + '</p>'
-      + (ch ? '<p style="margin:0 0 16px;color:#888;font-size:12.5px;font-weight:700;">' + String(ch).replace(/[<>&]/g,'') + '</p>' : '<div style="height:10px"></div>')
-      + '<button id="gpMissionGo" style="width:100%;border:0;border-radius:14px;padding:13px;background:linear-gradient(135deg,#FF6F00,#FFA000);color:#fff;font-weight:800;font-size:16px;cursor:pointer;">Shuru karo 🚀</button>'
-      + '<button id="gpMissionLater" style="width:100%;border:0;background:none;color:#888;font-weight:700;font-size:14px;padding:12px 0 2px;cursor:pointer;">Pehle class dekhta hoon</button>'
-      + '</div>';
-    document.body.appendChild(o);
-    document.getElementById('gpMissionLater').onclick = close;
-    document.getElementById('gpMissionGo').onclick = function(){
-      close(); s('gp_mission1','open'); if(!tier) s('gp_mission_sec', sec);
-      /* Leave the class page first; otherwise the questions open below the subject grid, out of sight */
-      try{
-        if(tier){ nStart(sec, 0); }
-        else { if(typeof gpHideAllScreens==='function') gpHideAllScreens(); gpStartLevel(sec, 0); }
-      }catch(e){}
-      try{ window.scrollTo(0,0); }catch(e){}
-    };
+  /* 5 Dec 2026: the mission no longer asks first. Stats showed 1 in 3 new users chose a class
+     and then did nothing, so the first 5 questions now open straight away (a toast says what it is).
+     The first-visit hero photo is hidden and the Day-1 reward popup waits until the mission is done,
+     because both covered or pushed the first question below the fold on phones. */
+  function bump(f){ try{ if(typeof window.gpStatBump==='function') window.gpStatBump(f); }catch(e){} }
+  function hideHero(){ try{ var h=document.getElementById('heroImageWrap'); if(h) h.style.display='none'; }catch(e){} }
+  function untag(){ var t=document.getElementById('gpMissionTag'); if(t) t.remove(); }
+  function tag(host, txt){
+    untag(); var el=document.getElementById(host); if(!el) return;
+    var t=document.createElement('div'); t.id='gpMissionTag';
+    t.style.cssText='margin:0 0 10px;padding:9px 14px;border-radius:14px;background:linear-gradient(135deg,#FF6F00,#FFA000);color:#fff;font:800 14px/1.35 Nunito,sans-serif;text-align:center;box-shadow:0 3px 10px rgba(255,111,0,.25);';
+    t.textContent=txt; el.insertBefore(t, el.firstChild);
   }
+  function start(sec, cls){
+    var tier = TIER[cls];
+    s('gp_mission1','open'); if(!tier) s('gp_mission_sec', sec);
+    bump('mg');
+    /* the Day-1 login reward (coins + XP already added) would sit on top of the first question; the gift card after the mission covers it */
+    try{ var m=document.getElementById('gpRewardModal'); if(m) m.classList.remove('show'); }catch(e){}
+    hideHero();
+    try{
+      if(tier){ nStart(sec, 0); }
+      else { if(typeof gpHideAllScreens==='function') gpHideAllScreens(); gpStartLevel(sec, 0); }
+    }catch(e){}
+    try{
+      var el = document.getElementById(tier ? 'nurseryPlay' : 'quizArea');
+      if(el && el.scrollIntoView) el.scrollIntoView({block:'start'}); else window.scrollTo(0,0);
+    }catch(e){ try{ window.scrollTo(0,0); }catch(e2){} }
+    tag(tier ? 'nurseryPlay' : 'quizArea', tier ? '🎯 Pehla mission: 10 aasaan sawaal → +50 bonus XP' : '🎯 Pehla mission: sirf 5 sawaal → +50 bonus XP');
+  }
+  /* hero photo belongs to Home only; any other screen hides it */
+  try{
+    var hs = window.gpHideAllScreens;
+    if(typeof hs==='function' && !hs._gpHero){ var wh=function(){ hideHero(); return hs.apply(this, arguments); }; wh._gpHero=true; window.gpHideAllScreens=wh; }
+    var ss = window.startSection;
+    if(typeof ss==='function' && !ss._gpHero){ var ws=function(){ hideHero(); return ss.apply(this, arguments); }; ws._gpHero=true; window.startSection=ws; }
+  }catch(e){}
+  /* first answer ever (level game or Nursery play), for the first-day funnel */
+  function firstAns(){ if(g('gp_fa')) return; s('gp_fa','1'); bump('fa'); }
+  ['selAns','nAnswer'].forEach(function(n){
+    try{ var o=window[n]; if(typeof o!=='function' || o._gpFa) return;
+      var w=function(){ try{ firstAns(); }catch(e){} return o.apply(this, arguments); }; w._gpFa=true; window[n]=w; }catch(e){}
+  });
   try{
     var f = window.gpstFinish;
     if(typeof f==='function' && !f._gpMission){
@@ -17344,7 +17356,7 @@ function gpHomeQuiz(){try{openDailyQuiz();}catch(e){}
             try{ if(typeof gpstOpenMyClass==='function') gpstOpenMyClass(); }catch(e){}
             var sec = MAP[p.cls];
             if(!sec){ tierInfo(p.cls); if(TIER[p.cls]) sec = TIER[p.cls].id; }
-            if(sec && (TIER[p.cls] || (typeof allData!=='undefined' && allData[sec]))){ s('gp_mission1','offered'); setTimeout(function(){ card(sec, p.cls); }, 500); }
+            if(sec && (TIER[p.cls] || (typeof allData!=='undefined' && allData[sec]))){ s('gp_mission1','offered'); setTimeout(function(){ start(sec, p.cls); }, 300); }
           }
         }catch(e){}
         return r;
@@ -17363,6 +17375,7 @@ function gpHomeQuiz(){try{openDailyQuiz();}catch(e){}
             s('gp_mission1','done');
             if(typeof addXP==='function') addXP(50);
             setTimeout(function(){ try{ gpToast('🎉 Pehla mission poora! +50 bonus XP'); }catch(e){} }, 900);
+            untag();
           }
         }catch(e){}
         return r;
@@ -17380,6 +17393,7 @@ function gpHomeQuiz(){try{openDailyQuiz();}catch(e){}
             s('gp_mission1','done');
             if(typeof addXP==='function') addXP(50);
             setTimeout(function(){ try{ gpToast('🎉 Pehla mission poora! +50 bonus XP'); }catch(e){} }, 900);
+            untag();
           }
         }catch(e){}
         return r;

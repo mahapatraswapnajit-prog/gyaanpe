@@ -17537,6 +17537,25 @@ function gpHomeQuiz(){try{openDailyQuiz();}catch(e){}
     }catch(e){}
   }
 
+  /* 11 Dec 2026: ask earlier. Only 8% of new users finished a first level, so most never saw
+     the card. Now it also comes once, the first time the child moves on after answering a
+     first question (Next in the level game, the next item in Nursery play), never mid-answer. */
+  function firstAsk(){
+    try{
+      if(g('gp_push_ask') || !g('gp_fa')) return;
+      if(!supported() || Notification.permission !== 'default') return;
+      if(document.getElementById('gpPushCard')) return;
+      setTimeout(showCard, 400);
+    }catch(e){}
+  }
+  ['nextQuestion','nAdvance'].forEach(function(n){
+    try{
+      var o = window[n]; if(typeof o!=='function' || o._gpPushFirst) return;
+      var w = function(){ var r = o.apply(this, arguments); firstAsk(); return r; };
+      w._gpPushFirst = true; window[n] = w;
+    }catch(e){}
+  });
+
   /* After a finished level / test / daily quiz */
   ['showLevelComplete','testSubmit','dqAnswer','weeklySubmit','nDone'].forEach(function(n){
     try{

@@ -1864,7 +1864,7 @@ function gpFteClass(k){
  <div id="gplHomeMount"></div>
 <div class="home-top anim-card">
 <div class="gp-teachers-banner" id="gpTeachersBanner" style="margin:0 0 14px;border-radius:16px;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,0.12);">
-<img src="gyaanpe-teachers.jpg" alt="Anika Ma'am aur Arjun Sir - GyaanPe ke AI teachers" style="width:100%;display:block;" loading="lazy" onerror="var b=document.getElementById('gpTeachersBanner');if(b)b.style.display='none';">
+<img data-gpsrc="gyaanpe-teachers.jpg" alt="Anika Ma'am aur Arjun Sir - GyaanPe ke AI teachers" style="width:100%;display:block;" loading="lazy" onerror="var b=document.getElementById('gpTeachersBanner');if(b)b.style.display='none';">
 </div>
 <div class="profile-card">
 <div class="avatar" id="gpAvatar" onclick="gpChangeAvatar()">&#128118;</div>
@@ -2570,7 +2570,13 @@ var LC=[{n:"LEVEL 1 - VERY EASY",b:"L1",lc:"lc1",br:"br1",p:"prog1",icon:"L1"},{
 <script src="data-questions-1.js"></script>
 <script src="data-questions-2.js"></script>
 <script src="data-ncert.js"></script>
-<script src="data-qbank.js" defer></script>
+<script>
+/* 11 Dec 2026: the extra question bank (GP_QX, used only by practice and mixed quizzes via gpQAll)
+   is loaded after the page has loaded. As a defer script it was 280 KB on the path to the first
+   question for new users on slow phones. gpQAll() already works without it. */
+(function(){ function ld(){ try{ if(window.GP_QX) return; var sc=document.createElement('script'); sc.src='data-qbank.js'; document.body.appendChild(sc); }catch(e){} }
+  if(document.readyState==='complete') setTimeout(ld,1500); else window.addEventListener('load',function(){ setTimeout(ld,1500); }); })();
+</script>
 <script>
 var allData={c7maths:c7mathsQ,c7sst:c7sstQ,c7eng:c7engQ,c7hin:c7hinQ,c7evs:c7evsQ,c7gk:c7gkQ,c7art:c7artQ,c7comp:c7compQ,c6sst:c6sstQ,c6maths:c6mathsQ,c6eng:c6engQ,c6hin:c6hinQ,c6evs:c6evsQ,c6gk:c6gkQ,c6art:c6artQ,c6comp:c6compQ,c5maths:c5mathsQ,c5eng:c5engQ,c5hin:c5hinQ,c5evs:c5evsQ,c5gk:c5gkQ,c5art:c5artQ,c5comp:c5compQ,c4maths:c4mathsQ,c4eng:c4engQ,c4hin:c4hinQ,c4evs:c4evsQ,c4gk:c4gkQ,c4art:c4artQ,c4comp:c4compQ,c3maths:c3mathsQ,c3eng:c3engQ,c3hin:c3hinQ,c3evs:c3evsQ,c3gk:c3gkQ,c3art:c3artQ,c3comp:c3compQ,c2maths:c2mathsQ,c2eng:c2engQ,c2hin:c2hinQ,c2evs:c2evsQ,c2gk:c2gkQ,c2art:c2artQ,c2comp:c2compQ,english:englishQ,maths:mathsQ,evs:evsQ,hindi:hindiQ,poetry:poetryQ,gk:gkQ,art:artQ};
 var C8_SECS=['c8maths','c8evs','c8sst','c8eng','c8hin','c8san'];var C9_SECS=['c9maths','c9evs','c9sst','c9eng','c9hin','c9san'];var C10_SECS=['c10maths','c10evs','c10sst','c10eng','c10hin','c10san'];C8_SECS.concat(C9_SECS,C10_SECS,['c6san','c7san']).forEach(function(k){if(window[k+'Q'])allData[k]=window[k+'Q'];});
@@ -4743,10 +4749,38 @@ document.getElementById('c7wcompContainer').innerHTML=html;}
 
 /* ===== LEARNING FLOW PROTOTYPE: Class 6 Social Science, Chapter 1 ===== */
 </script>
-<script src="data-hub-1.js"></script>
-<script src="data-hub-2.js"></script>
 <script>
-var CH_LEARN=Object.assign({},CH_LEARN_A,CH_LEARN_B,window.CH_LEARN_NCERT||{});
+/* 11 Dec 2026: the Learn/Revision text for older chapters (data-hub-1/2.js, ~275 KB) is
+   no longer on the path to a new user's first question. NCERT chapters (data-ncert.js) are in
+   CH_LEARN at once; the rest is merged in right after the page loads (gpHubReady). The NCERT
+   text keeps priority, as before. Returning users get both files from the service worker cache. */
+var CH_LEARN=Object.assign({},window.CH_LEARN_NCERT||{});
+(function(){
+  var need=['data-hub-1.js','data-hub-2.js'], got=0, started=false;
+  function merge(){ try{ Object.assign(CH_LEARN, window.CH_LEARN_A||{}, window.CH_LEARN_B||{}, window.CH_LEARN_NCERT||{}); window.gpHubReady=true; }catch(e){} }
+  function ld(){
+    if(started) return; started=true;
+    need.forEach(function(f){ var sc=document.createElement('script'); sc.src=f;
+      sc.onload=sc.onerror=function(){ if(++got===need.length) merge(); };
+      document.body.appendChild(sc); });
+  }
+  window.gpHubLoad=ld;
+  if(document.readyState==='complete') ld(); else window.addEventListener('load', ld);
+  /* If a Learn / Revision / Summary screen is opened before that text has arrived, wait for it
+     (up to 25 s) instead of showing "Content coming soon!". */
+  function guard(name){
+    var o=window[name]; if(typeof o!=='function' || o._gpHub) return;
+    var w=function(sec,idx){
+      var self=this, args=arguments;
+      if(window.gpHubReady || CH_LEARN[sec+'_'+idx]) return o.apply(self,args);
+      ld(); try{ if(typeof gpToast==='function') gpToast('📚 Chapter khul raha hai…'); }catch(e){}
+      var t0=Date.now();
+      (function wait(){ if(window.gpHubReady || Date.now()-t0>25000) return o.apply(self,args); setTimeout(wait,250); })();
+    };
+    w._gpHub=true; window[name]=w;
+  }
+  document.addEventListener('DOMContentLoaded', function(){ ['openStageLearn','openStageRevision','openStageSummary'].forEach(guard); });
+})();
 
 
 function gpStageKey(sec,idx){return 'gp_stage_'+sec+'_'+idx;}
@@ -13220,7 +13254,10 @@ gpInit();
 
 </script><script>
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js', {scope: './'})
+  /* 11 Dec 2026: on the very first visit the worker's install downloaded every data file a
+     second time while the page was still loading them, slowing the first question. Now it is
+     registered a few seconds after the page has loaded; returning users register at once. */
+  var gpSwReg = function(){ navigator.serviceWorker.register('sw.js', {scope: './'})
     .then(function(reg){
       /* A waiting worker means a new version is already downloaded. */
       function offerUpdate(sw){
@@ -13243,7 +13280,13 @@ if ('serviceWorker' in navigator) {
         if (!document.hidden) { try{ reg.update(); }catch(e){} }
       });
     })
-    .catch(function(e){ try{ console.log('SW register failed', e); }catch(_){} });
+    .catch(function(e){ try{ console.log('SW register failed', e); }catch(_){} }); };
+  if (navigator.serviceWorker.controller || document.readyState === 'complete') gpSwReg();
+  else window.addEventListener('load', function(){ setTimeout(gpSwReg, 5000); });
+  /* teachers banner photo (200 KB): returning users at once, new users after load */
+  (function(){ function img(){ try{ document.querySelectorAll('img[data-gpsrc]').forEach(function(i){ i.src=i.getAttribute('data-gpsrc'); i.removeAttribute('data-gpsrc'); }); }catch(e){} }
+    var ob=false; try{ ob=localStorage.getItem('gp_onboarded')==='1'; }catch(e){}
+    if(ob || document.readyState==='complete') img(); else window.addEventListener('load', function(){ setTimeout(img, 3000); }); })();
 
   /* When a NEW worker replaces an old one, reload once so the fresh HTML runs.
      On the very first visit there is no old worker: the page is already fresh, and a reload
@@ -16716,7 +16759,7 @@ if ('serviceWorker' in navigator) {
     el.innerHTML = '<div style="position:relative;background:linear-gradient(135deg,#1A237E,#3949AB);color:#fff;border-radius:16px;padding:14px 16px;margin:0 0 12px;box-shadow:0 4px 12px rgba(26,35,126,.25);">'
       + '<button onclick="gpWebAppHide()" aria-label="Band karo" style="position:absolute;top:6px;right:8px;background:none;border:0;color:#fff;font-size:20px;line-height:1;cursor:pointer;opacity:.8;">×</button>'
       + '<div style="font-weight:900;font-size:16px;padding-right:22px;">📲 GyaanPe App install karo — FREE</div>'
-      + '<div style="font-size:12.5px;opacity:.92;margin:4px 0 10px;line-height:1.45;">Roz shaam ka reminder, ek tap me padhai, aur Google Play se safe payment.</div>'
+      + '<div style="font-size:12.5px;opacity:.92;margin:4px 0 10px;line-height:1.45;">Roz subah-shaam reminder, ek tap me padhai, aur Google Play se safe payment.</div>'
       + '<button onclick="gpWebAppGo()" style="background:#FF6F00;color:#fff;border:0;border-radius:999px;padding:9px 18px;font-weight:900;font-size:14px;cursor:pointer;">Play Store se install karo ▶</button>'
       + '</div>';
   }
@@ -17405,7 +17448,7 @@ function gpHomeQuiz(){try{openDailyQuiz();}catch(e){}
 </script>
 <script>
 /* ============ Daily reminder (Web Push) ============
-   The gyaanpe-push Worker sends an empty push at about 6 pm IST and sw.js
+   The gyaanpe-push Worker sends an empty push at about 8 am and 6 pm IST and sw.js
    shows the text. We ask only after the child has finished something
    (a level, a test, Aaj ka Quiz), at most once in 3 days, with our own
    card first, so the browser's permission prompt is never a surprise. */
@@ -17464,8 +17507,8 @@ function gpHomeQuiz(){try{openDailyQuiz();}catch(e){}
     o.innerHTML =
       '<div style="background:#fff;border-radius:20px;max-width:360px;width:100%;padding:22px;text-align:center;font-family:Nunito,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.25);">'
       + '<div style="font-size:44px;line-height:1;">🔔</div>'
-      + '<h3 style="margin:10px 0 6px;color:#1A237E;font-size:20px;">Roz shaam 6 baje yaad dilayein?</h3>'
-      + '<p style="margin:0 0 16px;color:#555;font-size:14px;line-height:1.5;">Din me sirf ek chhota reminder: aaj ka sawaal aur streak. Phone ki settings se kabhi bhi band kar sakte hain.</p>'
+      + '<h3 style="margin:10px 0 6px;color:#1A237E;font-size:20px;">Roz subah 8 aur shaam 6 baje yaad dilayein?</h3>'
+      + '<p style="margin:0 0 16px;color:#555;font-size:14px;line-height:1.5;">Din me sirf 2 chhote reminder: aaj ka sawaal aur streak. Phone ki settings se kabhi bhi band kar sakte hain.</p>'
       + '<button id="gpPushYes" style="width:100%;border:0;border-radius:14px;padding:13px;background:linear-gradient(135deg,#FF6F00,#FFA000);color:#fff;font-weight:800;font-size:16px;cursor:pointer;">Haan, yaad dilao</button>'
       + '<button id="gpPushNo" style="width:100%;border:0;background:none;color:#888;font-weight:700;font-size:14px;padding:12px 0 2px;cursor:pointer;">Abhi nahi</button>'
       + '</div>';
@@ -17477,7 +17520,7 @@ function gpHomeQuiz(){try{openDailyQuiz();}catch(e){}
         Promise.resolve(Notification.requestPermission()).then(function(res){
           if(res === 'granted'){
             saveMeta();
-            subscribe().then(function(){ try{ gpToast('🔔 Reminder chalu! Roz shaam milega.'); }catch(e){} })
+            subscribe().then(function(){ try{ gpToast('🔔 Reminder chalu! Roz subah aur shaam milega.'); }catch(e){} })
               .catch(function(){ /* retried on next open */ });
           }
         });

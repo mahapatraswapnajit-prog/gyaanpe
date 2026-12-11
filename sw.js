@@ -24,10 +24,14 @@ self.addEventListener('install', e => {
     caches.open(CACHE).then(c =>
       /* addAll aborts the whole install if any one file 404s, so fetch
          each one bypassing the HTTP cache and tolerate individual misses */
-      Promise.all(FILES.map(u =>
+      /* 11 Dec 2026: a file already in THIS cache is kept. The cache name changes whenever a
+         data file changes, so a new name starts empty and everything is fetched; a worker
+         update that only changes sw.js no longer re-downloads ~2 MB on every phone. The pages
+         themselves are network-first, so they stay fresh anyway. */
+      Promise.all(FILES.map(u => c.match(u).then(have => have && !/\/(index\.html)?$/.test(u) ? null :
         fetch(new Request(u, { cache: 'reload' }))
           .then(r => (r && r.ok) ? c.put(u, r) : null)
-          .catch(() => null)
+          .catch(() => null))
       ))
     )
   );
@@ -98,8 +102,16 @@ self.addEventListener('message', e => {
 });
 
 /* ============ Daily reminder (Web Push) ============
-   The gyaanpe-push Worker sends an EMPTY push around 6 pm IST. The text is
-   chosen here from what the page last saved in the 'gp-meta' cache. */
+   The gyaanpe-push Worker sends an EMPTY push around 8 am and 6 pm IST (since 12 Dec 2026).
+   The text is chosen here from the time of day and what the page last saved in the
+   'gp-meta' cache. Morning and evening use different tags so the evening one also rings. */
+const GP_MSGS_AM = [
+  ['Good morning! ☀️ Aaj ka sawaal ready hai', 'School se pehle ya baad, sirf 5 minute. Ek naya chapter, naya XP!'],
+  ['Subah ka dimaag sabse tez 🧠', '5 sawaal ka chhota quiz, abhi khelo!'],
+  ['Aaj kya seekhoge? 📚', 'Aaj ka chapter aur Aaj ka Quiz tumhara intezaar kar rahe hain.'],
+  ['Good morning! 🌞', 'Aaj ka 1 sawaal sahi karo aur din ki shuruaat XP se karo.'],
+  ['Board ki taiyari, subah se 📝', 'Aaj ek chapter ka practice karo. Thoda roz = pakka yaad.']
+];
 const GP_MSGS = [
   ['Aaj ka sawaal ready hai! 🎯', '5 minute do, ek naya chapter seekho aur XP kamao.'],
   ['Arjun Sir intezaar kar rahe hain 🤖', 'Koi doubt hai? AI Tutor se abhi poochho.'],
@@ -122,7 +134,13 @@ self.addEventListener('push', e => {
     const name = (m.name && m.name !== 'Champ') ? String(m.name).slice(0, 16) : '';
     const streak = parseInt(m.streak, 10) || 0;
     let title, body;
-    if (m.last === gpDayStr(now)) {
+    const am = now.getHours() < 12;
+    if (am && m.last === gpDayStr(now)) {
+      /* already opened this morning: say nothing new, just a light nudge */
+      const i = Math.floor(now.getTime() / 864e5) % GP_MSGS_AM.length;
+      title = GP_MSGS_AM[i][0];
+      body = (name ? name + ', ' : '') + GP_MSGS_AM[i][1];
+    } else if (m.last === gpDayStr(now)) {
       title = 'Shabaash' + (name ? ', ' + name : '') + '! 🌟';
       body = 'Aaj ki padhai ho gayi. Ek quiz aur khel kar XP badhao?';
     } else if (m.last === gpDayStr(y) && m.gift) {
@@ -136,6 +154,10 @@ self.addEventListener('push', e => {
       /* Came only yesterday (new child or a 1-day streak): the day that decides if they come back */
       title = '🔥 Kal ka streak bachao' + (name ? ', ' + name : '') + '!';
       body = 'Aaj ka quiz aur practice ready hai. Sirf 5 minute do, streak 2 din ki ho jayegi!';
+    } else if (am) {
+      const i = Math.floor(now.getTime() / 864e5) % GP_MSGS_AM.length;
+      title = GP_MSGS_AM[i][0];
+      body = (name ? name + ', ' : '') + GP_MSGS_AM[i][1];
     } else {
       const i = Math.floor(now.getTime() / 864e5) % GP_MSGS.length;
       title = GP_MSGS[i][0];
@@ -144,7 +166,7 @@ self.addEventListener('push', e => {
     await self.registration.showNotification(title, {
       body,
       icon: at('GyaanPe_Logo_Final.png'),
-      tag: 'gp-daily',
+      tag: am ? 'gp-am' : 'gp-daily',
       data: { url: at('./?src=push') }
     });
   })());

@@ -101,6 +101,24 @@ const subjectPath = (s) => `${classPath(s.cls)}${s.slug}/`;
 const chapterSlug = (i, title) => { const t = slugify(title); return t ? `chapter-${i + 1}-${t}` : `chapter-${i + 1}`; };
 const chapterPath = (s, i) => `${subjectPath(s)}${chapterSlug(i, CHAPTERS[s.key][i])}/`;
 
+/* ---------- internal links (17 Dec 2026): more links between pages so Google crawls them ---------- */
+const sameClass = (s) => SUBJECTS.filter((x) => x.cls === s.cls && x.key !== s.key);
+const sameSubjectOtherClasses = (s) => SUBJECTS.filter((x) => x.slug === s.slug && x.cls !== s.cls && Math.abs(x.cls - s.cls) <= 2)
+  .sort((a, b) => a.cls - b.cls);
+function linkBlocks(s, curIdx) {
+  const names = CHAPTERS[s.key];
+  const all = `<div class="more"><h3>All Class ${s.cls} ${esc(s.subject)} chapters</h3><ol>${names.map((n, i) => i === curIdx
+    ? `<li class="cur">${esc(n)}</li>`
+    : `<li><a href="${chapterPath(s, i)}">${esc(n)}</a></li>`).join('')}</ol></div>`;
+  const others = sameClass(s);
+  const subj = others.length ? `<div class="more"><h3>Other Class ${s.cls} subjects</h3><div class="chips">${others.map((x) =>
+    `<a href="${subjectPath(x)}">${esc(x.subject)}</a>`).join('')}</div></div>` : '';
+  const adj = sameSubjectOtherClasses(s);
+  const cls = adj.length ? `<div class="more"><h3>${esc(s.subject)} in other classes</h3><div class="chips">${adj.map((x) =>
+    `<a href="${subjectPath(x)}">Class ${x.cls} ${esc(x.subject)}</a>`).join('')}</div></div>` : '';
+  return (curIdx == null ? '' : all) + subj + cls;
+}
+
 const CSS = `
 :root{--navy:#1A237E;--orange:#FF6F00;--bg:#FFF9F0;--card:#fff;--ink:#22223a;--muted:#5d6075;--line:#ece6dc;--green:#2E7D32;--soft:#FFF3E0}
 *{box-sizing:border-box}
@@ -156,6 +174,14 @@ ol.chlist span{display:block;color:var(--muted);font-size:15px;margin-top:2px}
 .subjects a{background:#fff;border-radius:18px;padding:18px;text-decoration:none;box-shadow:0 2px 12px rgba(26,35,126,.06);border-top:5px solid var(--orange)}
 .subjects b{font-size:20px;color:var(--navy);display:block}
 .subjects span{color:var(--muted)}
+.more{background:#fff;border-radius:18px;padding:14px 18px;box-shadow:0 2px 12px rgba(26,35,126,.06);margin:0 0 14px}
+.more h3{margin:0 0 8px;font-size:17px;color:var(--navy)}
+.more ol,.more ul{margin:0;padding-left:20px;columns:2;column-gap:24px;font-size:15px}
+.more li{margin:3px 0;break-inside:avoid}
+.more li.cur{font-weight:800;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips a{background:var(--soft);border-radius:999px;padding:6px 12px;text-decoration:none;font-weight:700;font-size:14px}
+@media (max-width:480px){.more ol,.more ul{columns:1}}
 footer{color:var(--muted);font-size:14px;padding:24px 0 40px;border-top:1px solid var(--line);margin-top:30px}
 footer a{color:var(--muted)}
 @media (max-width:480px){h1{font-size:26px}.top-cta{font-size:13px;padding:7px 12px}}
@@ -275,7 +301,8 @@ ${facts}
 ${questions}
 ${ctaBlock(content, `Practise all ${total || 10} questions + chapter test`, `GyaanPe gives Class ${s.cls} students short lessons, quizzes and a chapter test for “${name}”. Free to start, no ads.`)}
 <div class="pn">${prev}${next}</div>
-<p><a href="${subjectPath(s)}">All Class ${s.cls} ${esc(s.subject)} chapters</a></p>`;
+${linkBlocks(s, i)}
+<p><a href="${subjectPath(s)}">All Class ${s.cls} ${esc(s.subject)} chapters</a> · <a href="${classPath(s.cls)}">Class ${s.cls} home</a></p>`;
 
     write(chapterPath(s, i), page({ title, description, canonical: chapterPath(s, i), crumbs, body, ctaContent: content, lang: s.lang }));
     written.push(chapterPath(s, i));
@@ -294,7 +321,8 @@ ${ctaBlock(content, `Practise all ${total || 10} questions + chapter test`, `Gya
   const body = `<h1>Class ${s.cls} ${esc(s.subject)}: NCERT ${esc(s.book)} chapter notes & questions</h1>
 <p class="sub">All ${names.length} chapters of the new NCERT ${esc(s.book)} book, explained simply with practice questions.</p>
 <ol class="chlist">${list}</ol>
-${ctaBlock(`${s.key}_list`, `Practise Class ${s.cls} ${s.subject} every day`, 'Short lessons, quizzes and chapter tests in about 15 minutes a day. Free to start, no ads.')}`;
+${ctaBlock(`${s.key}_list`, `Practise Class ${s.cls} ${s.subject} every day`, 'Short lessons, quizzes and chapter tests in about 15 minutes a day. Free to start, no ads.')}
+${linkBlocks(s, null)}`;
   write(subjectPath(s), page({
     title: `Class ${s.cls} ${s.subject} NCERT ${s.book}: All Chapters, Notes & Questions | GyaanPe`,
     description: clip(`Class ${s.cls} ${s.subject} (NCERT ${s.book}) chapter-wise notes, key terms and practice questions: ${names.slice(0, 4).join(', ')} and more.`, 158),
@@ -311,7 +339,8 @@ for (const c of classes) {
   const body = `<h1>CBSE Class ${c}: notes & practice questions</h1>
 <p class="sub">Chapter-wise help for the new NCERT books.</p>
 <div class="subjects">${subs.map((s) => `<a href="${subjectPath(s)}"><b>${esc(s.subject)}</b><span>NCERT ${esc(s.book)} · ${CHAPTERS[s.key].length} chapters</span></a>`).join('')}</div>
-${ctaBlock(`c${c}_class`, `Class ${c} practice, every day`, 'Lessons, quizzes and chapter tests for every subject. Free to start, no ads.')}`;
+${ctaBlock(`c${c}_class`, `Class ${c} practice, every day`, 'Lessons, quizzes and chapter tests for every subject. Free to start, no ads.')}
+<div class="more"><h3>Other classes</h3><div class="chips">${classes.filter((x) => x !== c).map((x) => `<a href="${classPath(x)}">Class ${x}</a>`).join('')}</div></div>`;
   write(classPath(c), page({
     title: `CBSE Class ${c} Notes & Practice Questions (New NCERT) | GyaanPe`,
     description: `CBSE Class ${c} chapter-wise notes and practice questions for ${subs.map((s) => `${s.subject} (${s.book})`).join(' and ')}.`,
@@ -334,10 +363,11 @@ ${ctaBlock('cbse_hub', 'Nursery to Class 10 in one app', 'Lessons, quizzes, stor
 }
 
 /* ---------- sitemap ---------- */
+const TODAY = new Date().toISOString().slice(0, 10);
 const sm = path.join(ROOT, 'sitemap.xml');
 let xml = fs.readFileSync(sm, 'utf8').replace(/\s*<!-- seo:start -->[\s\S]*<!-- seo:end -->/, '');
 const block = '\n  <!-- seo:start -->\n' + written.sort().map((p) =>
-  `  <url><loc>${SITE}${p}</loc><changefreq>monthly</changefreq><priority>${p.split('/').length > 5 ? '0.7' : '0.8'}</priority></url>`).join('\n') + '\n  <!-- seo:end -->';
+  `  <url><loc>${SITE}${p}</loc><lastmod>${TODAY}</lastmod><changefreq>monthly</changefreq><priority>${p.split('/').length > 5 ? '0.7' : '0.8'}</priority></url>`).join('\n') + '\n  <!-- seo:end -->';
 xml = xml.replace('</urlset>', block + '\n</urlset>');
 fs.writeFileSync(sm, xml);
 

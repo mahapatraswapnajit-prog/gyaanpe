@@ -16929,7 +16929,7 @@ body.gp-web #premiumScreen .pass-badge{display:none !important;}
       story: d.story||0, book: d.book||0, flow: d.flow||0, course: d.course||0,
       pq: d.pq||0, pw: d.pw||0, share: d.share||0, wa: d.wa||0,
       prs: d.prs||0, pdl: d.pdl||0, pso: d.pso||0, bt: d.bt||0, bok: d.bok||0, bpt: d.bpt||0, wib: d.wib||0,
-      pd1: d.pd1||0, gft: d.gft||0, gfc: d.gfc||0, rto: d.rto||0, rts: d.rts||0, rte: d.rte||0, rtl: d.rtl||0, rtb: d.rtb||0,
+      pgs: d.pgs||0, pgc: d.pgc||0, pd1: d.pd1||0, gft: d.gft||0, gfc: d.gfc||0, rto: d.rto||0, rts: d.rts||0, rte: d.rte||0, rtl: d.rtl||0, rtb: d.rtb||0,
       fs: d.fs||0, fd: d.fd||0, fo: d.fo||0, fa: d.fa||0, mg: d.mg||0,
       pu: pushState(), lv: parseInt(g('gp_rate_lv')||'0',10) || 0,
       t: Date.now()
@@ -16969,6 +16969,68 @@ body.gp-web #premiumScreen .pass-badge{display:none !important;}
       setTimeout(function(){ try{ if(typeof gpOpenPremium==='function') gpOpenPremium(); }catch(e){} }, 1200);
     }catch(e){}
   })();
+})();
+</script>
+<!-- ============ PARENT GATE before payment (19 Dec 2026) ============
+     Play data: children tapped Buy 20 times in 30 days and nobody paid. The child usually has no
+     payment method, so the Play sheet just gets closed. Before the Play sheet / buy page opens,
+     ask for Mummy/Papa: send them the offer on WhatsApp, or a parent continues to pay here.
+     Skipped when a parent opened the app from the link the child sent, and after it was passed
+     once in this session. Nothing about prices or plans changes. -->
+<div id="gpParentGate" class="gp-modal" role="dialog" aria-modal="true" aria-labelledby="gpPgT"></div>
+<script>
+(function(){
+  'use strict';
+  function g(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function bump(f){ try{ if(typeof window.gpStatBump==='function') window.gpStatBump(f); }catch(e){} }
+  function passed(){ try{ return sessionStorage.getItem('gp_pgate_ok')==='1'; }catch(e){ return false; } }
+  function fromParent(){
+    try{ var q=new URLSearchParams(location.search); if(q.get('go')==='premium' || q.get('src')==='parent') return true; }catch(e){}
+    return g('gps_src')==='parent';
+  }
+  function close(){ var m=document.getElementById('gpParentGate'); if(m) m.classList.remove('show'); }
+  function show(kind, go){
+    var m=document.getElementById('gpParentGate'); if(!m){ go(); return; }
+    bump('pgs');
+    var price = kind==='bp'
+      ? '🎯 <b>Board Exam Pass ₹299</b><br>Ek baar payment, 31 March tak'
+      : '⭐ <b>7 din FREE</b>, phir pehla mahina sirf ₹49<br>Uske baad ₹199/mahina · ya ₹1,499/saal';
+    m.innerHTML = '<div class="gp-box">'
+      + '<div class="gp-reward-emoji">👨‍👩‍👧</div>'
+      + '<h3 id="gpPgT">Mummy-Papa se poochho</h3>'
+      + '<p>Payment Mummy ya Papa karte hain. Unhe WhatsApp pe bhej do, woh apne phone se le lenge.</p>'
+      + '<div style="background:#FFF8EE;border-radius:12px;padding:10px 12px;margin:0 0 14px;font-size:13.5px;color:#333;line-height:1.55">'+price+'</div>'
+      + '<button class="gp-btn" id="gpPgAsk" style="background:#25D366">💬 Mummy-Papa ko WhatsApp pe bhejo</button>'
+      + '<button class="gp-btn" id="gpPgGo" style="margin-top:8px">Main Mummy/Papa hoon · Aage badho</button>'
+      + '<button class="gp-btn" id="gpPgNo" style="background:transparent;color:#999;box-shadow:none;margin-top:2px">Baad me</button>'
+      + '</div>';
+    m.classList.add('show');
+    document.getElementById('gpPgAsk').onclick=function(){ close(); try{ gpParentAsk(); }catch(e){} };
+    document.getElementById('gpPgGo').onclick=function(){ close(); bump('pgc'); try{ sessionStorage.setItem('gp_pgate_ok','1'); }catch(e){} go(); };
+    document.getElementById('gpPgNo').onclick=close;
+  }
+  function wrapBuy(){
+    var o=window.gpBuy; if(typeof o!=='function' || o._gpPg) return;
+    var w=function(p){
+      var self=this, args=arguments;
+      if(p==='restore' || passed() || fromParent()) return o.apply(self,args);
+      show('sub', function(){ o.apply(self,args); });
+    };
+    w._gpPg=true; window.gpBuy=w;
+  }
+  function wrapBP(){
+    var bp=window.gpBoardPass; if(!bp || typeof bp.buy!=='function' || bp.buy._gpPg) return;
+    var o=bp.buy;
+    var w=function(){
+      var self=this, args=arguments;
+      if(passed() || fromParent()) return o.apply(self,args);
+      show('bp', function(){ o.apply(self,args); });
+      return false;
+    };
+    w._gpPg=true; bp.buy=w;
+  }
+  wrapBuy(); wrapBP();
+  window.addEventListener('load', function(){ wrapBuy(); wrapBP(); });
 })();
 </script>
 <!-- ============ CLASS JOIN (links a child to a teacher's class dashboard; parent consent required) ============ -->

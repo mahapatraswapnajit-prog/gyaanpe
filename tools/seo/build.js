@@ -75,6 +75,7 @@ const ctx = {};
 ctx.window = ctx;
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(ROOT, 'data-ncert.js'), 'utf8'), ctx);
+vm.runInContext(fs.readFileSync(path.join(ROOT, 'data-ncert-learn.js'), 'utf8'), ctx); /* Learn text split out 19 Dec 2026 */
 const CHAPTERS = ctx.NCERT_CHAPTERS;
 const LEARN = ctx.CH_LEARN_NCERT;
 

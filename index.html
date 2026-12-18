@@ -4756,7 +4756,7 @@ document.getElementById('c7wcompContainer').innerHTML=html;}
    text keeps priority, as before. Returning users get both files from the service worker cache. */
 var CH_LEARN=Object.assign({},window.CH_LEARN_NCERT||{});
 (function(){
-  var need=['data-hub-1.js','data-hub-2.js'], got=0, started=false;
+  var need=['data-ncert-learn.js','data-hub-1.js','data-hub-2.js'], got=0, started=false;
   function merge(){ try{ Object.assign(CH_LEARN, window.CH_LEARN_A||{}, window.CH_LEARN_B||{}, window.CH_LEARN_NCERT||{}); window.gpHubReady=true; }catch(e){} }
   function ld(){
     if(started) return; started=true;
@@ -5330,9 +5330,9 @@ function mockToggleRv(){var r=mockLS('gp_mock_last');if(!r)return;window._mkRv=!
 
 /* --- Likhit Abhyas: short written answers, checked by Arjun Sir (AI) against GyaanPe's own verified notes --- */
 function wrIsHindi(sec){return /(hin|san)$/.test(sec);}
-function wrChapters(sec){var out=[];(allData[sec]||[]).forEach(function(_,i){var L=(typeof CH_LEARN_NCERT!=='undefined')&&CH_LEARN_NCERT[sec+'_'+i];if(L&&L.learn&&L.learn.length)out.push(i);});return out;}
+function wrChapters(sec){var out=[];(allData[sec]||[]).forEach(function(_,i){var L=(window.CH_LEARN_NCERT||{})[sec+'_'+i];if(L&&L.learn&&L.learn.length)out.push(i);});return out;}
 function wrBank(sec,idx){
-  var L=CH_LEARN_NCERT[sec+'_'+idx]||{},hi=wrIsHindi(sec),qs=[];
+  var L=(window.CH_LEARN_NCERT||{})[sec+'_'+idx]||{},hi=wrIsHindi(sec),qs=[];
   ((L.revision&&L.revision.terms)||[]).forEach(function(t){if(t&&t[0]&&t[1])qs.push({q:hi?('"'+t[0]+'" ka arth / paribhasha likhiye.'):('Define / explain: "'+t[0]+'".'),model:String(t[1]),max:2});});
   (L.learn||[]).forEach(function(c){if(c&&c.title&&c.text)qs.push({q:hi?('"'+c.title+'" ke baare mein 2-3 panktiyon mein likhiye.'):('Explain "'+c.title+'" in 2-3 lines.'),model:String(c.text)+(c.example?(' Example: '+c.example):''),max:3});});
   if(L.summary)qs.push({q:hi?'Is paath ka saar 3-4 panktiyon mein likhiye.':'Write the main idea of this chapter in 3-4 lines.',model:String(L.summary),max:4});

@@ -16829,6 +16829,14 @@ body.gp-web #premiumScreen .pass-badge{display:none !important;}
     }catch(e){}
   })();
   function isMe(){ return g('gps_me') === '1'; }
+  /* 19 Dec 2026: search-engine crawlers and test bots render this page too, and each render
+     looked like a brand-new web user who left in 0 minutes. They are no longer counted. */
+  function isBot(){
+    try{
+      if(navigator.webdriver) return true;
+      return /googlebot|google-inspectiontool|googleother|adsbot|mediapartners|bingbot|bingpreview|yandexbot|baiduspider|duckduckbot|applebot|petalbot|ahrefsbot|semrushbot|mj12bot|crawler|spider|slurp|lighthouse|pagespeed|headlesschrome|facebookexternalhit/i.test(navigator.userAgent||'');
+    }catch(e){ return false; }
+  }
   /* Reminder state: on = subscribed, off = blocked, ask = not asked yet / said "Abhi nahi", na = phone can't do web push */
   function pushState(){
     try{
@@ -16931,7 +16939,7 @@ body.gp-web #premiumScreen .pass-badge{display:none !important;}
   var dirty = true, lastSent = 0;
   function flush(force){
     try{
-      if(isMe()) return;
+      if(isMe() || isBot()) return;
       if(!force && !dirty) return;
       if(!force && Date.now()-lastSent < 120000) return;
       dirty = false; lastSent = Date.now();
